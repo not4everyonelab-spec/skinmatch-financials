@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkinMatch | Plan Financiero</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* SkinMatch brand colors - soft, elegant skincare palette */
+            --skin-rose: #E8B4B8;
+            --skin-peach: #F4D1C9;
+            --skin-mint: #B5D8CC;
+            --skin-lavender: #D4C5E2;
+            --skin-cream: #F5E6D3;
+            --skin-gold: #D4AF37;
+            
+            /* Light mode background */
+            --bg-primary: #FFFFFF;
+            --bg-secondary: #F8F9FA;
+            --bg-card: #FFFFFF;
+            --bg-card-hover: #F8F9FA;
+            
+            /* Accent colors */
+            --green: #00A86B;
+            --red: #E63946;
+            
+            /* Text colors */
+            --text-white: #1A1A1A;
+            --text-light: #2D2D2D;
+            --text-muted: #6B6B6B;
+            --text-dark: #9B9B9B;
+            
+            /* Borders */
+            --border: rgba(0,0,0,0.08);
+            --border-accent: rgba(232, 180, 184, 0.4);
+            --glow-rose: rgba(232, 180, 184, 0.2);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; }
+        body { 
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; 
+            background: var(--bg-primary); 
+            color: var(--text-white); 
+        }
+        
+        .presentation { 
+            height: 100vh; 
+            width: 100vw; 
+            position: relative; 
+            overflow: hidden; 
+        }
+        
+        .slide { 
+            position: absolute; 
+            inset: 0; 
+            padding: 40px 60px; 
+            display: none; 
+            flex-direction: column; 
+            opacity: 0; 
+            transform: translateX(40px); 
+            transition: opacity 0.5s ease, transform 0.5s ease; 
+            background: var(--bg-primary); 
+            overflow: hidden; 
+        }
+        
+        .slide.active { 
+            display: flex; 
+            opacity: 1; 
+            transform: translateX(0); 
+        }
+        
+        .slide-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            margin-bottom: 24px; 
+            flex-shrink: 0; 
+        }
+        
+        .slide-meta { 
+            display: flex; 
+            align-items: center; 
+            gap: 16px; 
+            margin-bottom: 8px; 
+        }
+        
+        .slide-number { 
+            font-family: 'JetBrains Mono', monospace; 
+            font-size: 12px; 
+            font-weight: 600; 
+            color: var(--skin-rose); 
+            letter-spacing: 2px; 
+            padding: 6px 12px; 
+            background: rgba(232, 180, 184, 0.1); 
+            border: 1px solid rgba(232, 180, 184, 0.2); 
+            border-radius: 6px; 
+        }
+        
+        .slide-tag { 
+            font-size: 11px; 
+            font-weight: 600; 
+            color: var(--text-muted); 
+            letter-spacing: 1.5px; 
+            text-transform: uppercase; 
+        }
+        
+        .slide-title { 
+            font-family: 'Bebas Neue', sans-serif; 
+            font-size: clamp(36px, 5vw, 52px); 
+            letter-spacing: 1px; 
+            line-height: 1; 
+            margin-bottom: 8px; 
+        }
+        
+        .highlight { color: var(--skin-rose); }
+        
+        .slide-description { 
+            font-size: 14px; 
+            color: var(--text-muted); 
+            max-width: 650px; 
+            line-height: 1.6; 
+        }
+        
+        .slide-body { 
+            flex: 1; 
+            display: flex; 
+            gap: 32px; 
+            min-height: 0; 
+            overflow: hidden; 
+        }
+        
+        .main-area { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            min-width: 0; 
+            overflow: hidden; 
+        }
+        
+        .side-panel { 
+            width: 320px; 
+            flex-shrink: 0; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            overflow: hidden; 
+        }
+        
+        .chart-area { 
+            flex: 1; 
+            position: relative; 
+            min-height: 0; 
+        }
+        
+        .chart-area canvas { 
+            width: 100% !important; 
+            height: 100% !important; 
+        }
+        
+        .kpi-card { 
+            background: var(--bg-card); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 16px 18px; 
+            position: relative; 
+            transition: all 0.25s ease; 
+            overflow: hidden; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .kpi-card:hover { 
+            background: var(--bg-card-hover); 
+            border-color: var(--border-accent); 
+            transform: translateY(-2px); 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        .kpi-card::after { 
+            content: ''; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            right: 0; 
+            height: 2px; 
+            background: linear-gradient(90deg, var(--skin-rose), var(--skin-peach)); 
+            opacity: 0; 
+            transition: opacity 0.25s ease; 
+        }
+        
+        .kpi-card:hover::after { opacity: 1; }
+        
+        .kpi-label { 
+            font-size: 10px; 
+            font-weight: 600; 
+            color: var(--text-dark); 
+            text-transform: uppercase; 
+            letter-spacing: 1.2px; 
+            margin-bottom: 6px; 
+        }
+        
+        .kpi-value { 
+            font-family: 'JetBrains Mono', monospace; 
+            font-size: 26px; 
+            font-weight: 700; 
+            line-height: 1.1; 
+            margin-bottom: 4px; 
+        }
+        
+        .kpi-value.rose { color: var(--skin-rose); }
+        .kpi-value.peach { color: var(--skin-peach); }
+        .kpi-value.mint { color: var(--skin-mint); }
+        .kpi-value.green { color: var(--green); }
+        
+        .kpi-detail { 
+            font-size: 11px; 
+            color: var(--text-muted); 
+        }
+        
+        .insight-box { 
+            background: linear-gradient(135deg, rgba(232, 180, 184, 0.08) 0%, rgba(244, 209, 201, 0.04) 100%); 
+            border: 1px solid var(--border-accent); 
+            border-radius: 10px; 
+            padding: 14px 16px; 
+            margin-top: auto; 
+        }
+        
+        .insight-box p { 
+            font-size: 12px; 
+            color: var(--text-light); 
+            line-height: 1.55; 
+        }
+        
+        .insight-box strong { 
+            color: var(--skin-rose); 
+            font-weight: 600; 
+        }
+        
+        /* Two column layout for investment breakdown */
+        .two-col-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            flex: 1;
+        }
+        
+        .col-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        /* Navigation */
+        .nav-container { 
+            position: fixed; 
+            bottom: 40px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            display: flex; 
+            gap: 12px; 
+            z-index: 100; 
+        }
+        
+        .nav-btn { 
+            width: 44px; 
+            height: 44px; 
+            background: var(--bg-card); 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            color: var(--text-white); 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 18px; 
+        }
+        
+        .nav-btn:hover { 
+            background: var(--bg-card-hover); 
+            border-color: var(--border-accent); 
+            transform: translateY(-2px); 
+        }
+        
+        .nav-btn:disabled { 
+            opacity: 0.3; 
+            cursor: not-allowed; 
+        }
+        
+        .slide-indicator { 
+            display: flex; 
+            gap: 6px; 
+            align-items: center; 
+        }
+        
+        .dot { 
+            width: 8px; 
+            height: 8px; 
+            background: var(--text-dark); 
+            border-radius: 50%; 
+            transition: all 0.3s ease; 
+        }
+        
+        .dot.active { 
+            background: var(--skin-rose); 
+            width: 24px; 
+            border-radius: 4px; 
+        }
+        
+        /* Product bars */
+        .product-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .product-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .product-name {
+            width: 140px;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: right;
+            color: var(--text-light);
+        }
+        
+        .bar-container {
+            flex: 1;
+            height: 32px;
+            background: var(--bg-card);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border);
+        }
+        
+        .bar-fill {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            transition: width 1s ease;
+        }
+        
+        .price-label {
+            width: 60px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: var(--text-light);
+        }
+        
+        /* Investment donut section */
+        .investment-section {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+        
+        .donut-container {
+            width: 320px;
+            height: 320px;
+            position: relative;
+        }
+        
+        .investment-legend {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        
+        .legend-item:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-accent);
+        }
+        
+        .legend-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        
+        .legend-text {
+            flex: 1;
+        }
+        
+        .legend-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 2px;
+        }
+        
+        .legend-amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        
+        /* Financial structure diagram */
+        .financial-structure {
+            display: flex;
+            gap: 24px;
+            align-items: stretch;
+            margin-top: 20px;
+        }
+        
+        .finance-box {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .finance-box:hover {
+            border-color: var(--border-accent);
+            transform: translateY(-2px);
+        }
+        
+        .finance-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-dark);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 12px;
+        }
+        
+        .finance-amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .finance-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+        
+        .finance-breakdown {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: auto;
+        }
+        
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            font-size: 11px;
+        }
+        
+        .breakdown-label {
+            color: var(--text-muted);
+        }
+        
+        .breakdown-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+        
+        .arrow-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: var(--skin-rose);
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation">
+        <!-- Slide 1: Initial Investment Breakdown -->
+        <div class="slide active">
+            <div class="slide-header">
+                <div>
+                    <div class="slide-meta">
+                        <span class="slide-number">SLIDE 01</span>
+                        <span class="slide-tag">Inversión Inicial</span>
+                    </div>
+                    <h1 class="slide-title">Reparto de la <span class="highlight">Inversión Inicial</span></h1>
+                    <p class="slide-description">Estructura financiera y distribución del capital inicial para el lanzamiento de SkinMatch</p>
+                </div>
+            </div>
+            
+            <div class="slide-body">
+                <div class="main-area">
+                    <div class="two-col-layout">
+                        <!-- Left: Financial Structure -->
+                        <div class="col-section">
+                            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--text-light);">Estructura Financiera y Solvencia Inicial</h3>
+                            <div class="financial-structure">
+                                <div class="finance-box" style="background: linear-gradient(135deg, rgba(181, 216, 204, 0.1) 0%, rgba(181, 216, 204, 0.05) 100%);">
+                                    <div class="finance-title">Destino de Fondos</div>
+                                    <div class="finance-amount" style="color: var(--skin-mint);">105.821€</div>
+                                    <div class="finance-label">Total</div>
+                                    <div class="finance-breakdown">
+                                        <div class="breakdown-item">
+                                            <span class="breakdown-label">Liquidez</span>
+                                            <span class="breakdown-value">31.721€</span>
+                                        </div>
+                                        <div class="breakdown-item">
+                                            <span class="breakdown-label">Inversión</span>
+                                            <span class="breakdown-value">74.100€</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="arrow-connector">→</div>
+                                
+                                <div class="finance-box" style="background: linear-gradient(135deg, rgba(232, 180, 184, 0.1) 0%, rgba(232, 180, 184, 0.05) 100%);">
+                                    <div class="finance-title">Origen de Fondos</div>
+                                    <div class="finance-amount" style="color: var(--skin-rose);">105.821€</div>
+                                    <div class="finance-label">Total</div>
+                                    <div class="finance-breakdown">
+                                        <div class="breakdown-item">
+                                            <span class="breakdown-label">Préstamo</span>
+                                            <span class="breakdown-value">65.821€</span>
+                                        </div>
+                                        <div class="breakdown-item">
+                                            <span class="breakdown-label">Socios</span>
+                                            <span class="breakdown-value">40.000€</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-box" style="margin-top: 20px;">
+                                <p><strong>Colchón de Seguridad:</strong> Se reserva el 30% de los fondos (31.721€) como liquidez para imprevistos, garantizando la estabilidad operativa durante los primeros meses.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Right: Investment Distribution -->
+                        <div class="col-section">
+                            <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text-light);">Distribución de la Inversión</h3>
+                            <div class="investment-section">
+                                <div class="donut-container">
+                                    <canvas id="investmentChart"></canvas>
+                                </div>
+                                <div class="investment-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--skin-peach);"></div>
+                                        <div class="legend-text">
+                                            <div class="legend-label">Stock Inicial</div>
+                                            <div class="legend-amount">40.000€ • 54.0%</div>
+                                        </div>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--skin-mint);"></div>
+                                        <div class="legend-text">
+                                            <div class="legend-label">I+D / Algoritmo</div>
+                                            <div class="legend-amount">30.000€ • 40.5%</div>
+                                        </div>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--skin-rose);"></div>
+                                        <div class="legend-text">
+                                            <div class="legend-label">Tecnología Web</div>
+                                            <div class="legend-amount">2.000€ • 2.7%</div>
+                                        </div>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--skin-lavender);"></div>
+                                        <div class="legend-text">
+                                            <div class="legend-label">Marketing</div>
+                                            <div class="legend-amount">1.500€ • 2.0%</div>
+                                        </div>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--skin-cream);"></div>
+                                        <div class="legend-text">
+                                            <div class="legend-label">Mobiliario</div>
+                                            <div class="legend-amount">600€ • 0.8%</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 2: Sales Forecast -->
+        <div class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="slide-meta">
+                        <span class="slide-number">SLIDE 02</span>
+                        <span class="slide-tag">Previsión de Ventas</span>
+                    </div>
+                    <h1 class="slide-title">Previsión de Ventas y <span class="highlight">Estrategia Comercial</span></h1>
+                    <p class="slide-description">Objetivos de crecimiento, estructura de precios y proyección mensual para el primer año</p>
+                </div>
+            </div>
+            
+            <div class="slide-body">
+                <div class="main-area">
+                    <div class="chart-area">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="side-panel">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Objetivo Año 1</div>
+                        <div class="kpi-value rose">400</div>
+                        <div class="kpi-detail">Clientes Únicos</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-label">Frecuencia</div>
+                        <div class="kpi-value peach">2,5</div>
+                        <div class="kpi-detail">Pedidos / Año</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-label">Ticket Medio</div>
+                        <div class="kpi-value mint">38€</div>
+                        <div class="kpi-detail">Por Pedido (Mix de Productos)</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-label">Estrategia</div>
+                        <div class="kpi-value" style="font-size: 16px; color: var(--text-light);">Modelo Conservador</div>
+                        <div class="kpi-detail">& Sostenido</div>
+                    </div>
+                    
+                    <div class="insight-box">
+                        <p><strong>Crecimiento Estacional:</strong> Picos de demanda identificados en verano (protección solar) y fin de año (Black Friday + Navidad), con crecimiento sostenido en primavera.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 3: Product Pricing -->
+        <div class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="slide-meta">
+                        <span class="slide-number">SLIDE 03</span>
+                        <span class="slide-tag">Estructura de Precios</span>
+                    </div>
+                    <h1 class="slide-title">Estructura de <span class="highlight">Precios por Producto</span></h1>
+                    <p class="slide-description">Análisis de márgenes operativos y posicionamiento de precio por categoría</p>
+                </div>
+            </div>
+            
+            <div class="slide-body">
+                <div class="main-area">
+                    <div style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                        <div class="product-bars">
+                            <div class="product-bar">
+                                <div class="product-name">Crema Hidratante</div>
+                                <div class="bar-container">
+                                    <div class="bar-fill" style="width: 100%; background: linear-gradient(90deg, var(--skin-peach), rgba(244, 209, 201, 0.6));">30€</div>
+                                </div>
+                                <div class="price-label">30€</div>
+                            </div>
+                            
+                            <div class="product-bar">
+                                <div class="product-name">Sérum</div>
+                                <div class="bar-container">
+                                    <div class="bar-fill" style="width: 83.3%; background: linear-gradient(90deg, var(--skin-mint), rgba(181, 216, 204, 0.6));">25€</div>
+                                </div>
+                                <div class="price-label">25€</div>
+                            </div>
+                            
+                            <div class="product-bar">
+                                <div class="product-name">Limpiador Facial</div>
+                                <div class="bar-container">
+                                    <div class="bar-fill" style="width: 66.7%; background: linear-gradient(90deg, var(--skin-rose), rgba(232, 180, 184, 0.6));">20€</div>
+                                </div>
+                                <div class="price-label">20€</div>
+                            </div>
+                            
+                            <div class="product-bar">
+                                <div class="product-name">Protector Solar</div>
+                                <div class="bar-container">
+                                    <div class="bar-fill" style="width: 66.7%; background: linear-gradient(90deg, var(--skin-lavender), rgba(212, 197, 226, 0.6));">20€</div>
+                                </div>
+                                <div class="price-label">20€</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="side-panel">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Margen Promedio</div>
+                        <div class="kpi-value green">48.75%</div>
+                        <div class="kpi-detail">Sobre Precio de Venta</div>
+                    </div>
+                    
+                    <div class="kpi-card" style="background: linear-gradient(135deg, rgba(244, 209, 201, 0.08) 0%, rgba(244, 209, 201, 0.02) 100%);">
+                        <div class="kpi-label">Crema Hidratante</div>
+                        <div class="kpi-value" style="color: var(--skin-peach);">45%</div>
+                        <div class="kpi-detail">Coste: 55% • Margen Op.: 45%</div>
+                    </div>
+                    
+                    <div class="kpi-card" style="background: linear-gradient(135deg, rgba(181, 216, 204, 0.08) 0%, rgba(181, 216, 204, 0.02) 100%);">
+                        <div class="kpi-label">Sérum</div>
+                        <div class="kpi-value" style="color: var(--skin-mint);">50%</div>
+                        <div class="kpi-detail">Coste: 50% • Margen Op.: 50%</div>
+                    </div>
+                    
+                    <div class="kpi-card" style="background: linear-gradient(135deg, rgba(232, 180, 184, 0.08) 0%, rgba(232, 180, 184, 0.02) 100%);">
+                        <div class="kpi-label">Limpiador Facial</div>
+                        <div class="kpi-value" style="color: var(--skin-rose);">52%</div>
+                        <div class="kpi-detail">Coste: 48% • Margen Op.: 52%</div>
+                    </div>
+                    
+                    <div class="kpi-card" style="background: linear-gradient(135deg, rgba(212, 197, 226, 0.08) 0%, rgba(212, 197, 226, 0.02) 100%);">
+                        <div class="kpi-label">Protector Solar</div>
+                        <div class="kpi-value" style="color: var(--skin-lavender);">48%</div>
+                        <div class="kpi-detail">Coste: 52% • Margen Op.: 48%</div>
+                    </div>
+                    
+                    <div class="insight-box">
+                        <p><strong>Ventaja Financiera:</strong> Financiación gratuita de 88 días de liquidez gracias al modelo de venta online con cobro inmediato y pago a proveedor a 90 días.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 4: Tech Investment -->
+        <div class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="slide-meta">
+                        <span class="slide-number">SLIDE 04</span>
+                        <span class="slide-tag">Ecosistema Tecnológico</span>
+                    </div>
+                    <h1 class="slide-title">Ecosistema Tecnológico <span class="highlight">SkinMatch</span></h1>
+                    <p class="slide-description">Inversión en tecnología, algoritmo de recomendación e infraestructura digital (Presupuesto: 2.300€)</p>
+                </div>
+            </div>
+            
+            <div class="slide-body">
+                <div class="main-area" style="justify-content: center;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1000px; margin: 0 auto;">
+                        <div class="kpi-card" style="padding: 28px 24px; border: 2px solid var(--border-accent);">
+                            <div style="width: 48px; height: 48px; background: linear-gradient(135deg, var(--skin-peach), var(--skin-rose)); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 24px;">🎨</div>
+                            <div class="kpi-label">Experiencia de Usuario</div>
+                            <div style="font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
+                                • Diseño UI/UX Minimalista<br>
+                                • Responsive (Móvil First)<br>
+                                • Test Personalizado
+                            </div>
+                        </div>
+                        
+                        <div class="kpi-card" style="padding: 28px 24px; border: 2px solid var(--border-accent);">
+                            <div style="width: 48px; height: 48px; background: linear-gradient(135deg, var(--skin-mint), var(--skin-lavender)); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 24px;">🧠</div>
+                            <div class="kpi-label">Core & Inteligencia</div>
+                            <div style="font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
+                                • Algoritmo de Recomendación<br>
+                                • Base de Datos Productos<br>
+                                • Lógica de Negocio
+                            </div>
+                        </div>
+                        
+                        <div class="kpi-card" style="padding: 28px 24px; border: 2px solid var(--border-accent);">
+                            <div style="width: 48px; height: 48px; background: linear-gradient(135deg, var(--skin-lavender), var(--skin-cream)); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 24px;">💳</div>
+                            <div class="kpi-label">Gestión & Pagos</div>
+                            <div style="font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
+                                • Panel Admin (Stock/Pedidos)<br>
+                                • CRM Básico<br>
+                                • Stripe / PayPal
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 40px; max-width: 1000px; margin-left: auto; margin-right: auto;">
+                        <div class="kpi-card" style="padding: 24px; border: 2px solid var(--border-accent); background: linear-gradient(135deg, rgba(181, 216, 204, 0.05) 0%, rgba(232, 180, 184, 0.05) 100%);">
+                            <div style="display: flex; align-items: center; gap: 20px;">
+                                <div style="width: 56px; height: 56px; background: linear-gradient(135deg, var(--skin-rose), var(--skin-mint)); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;">🔒</div>
+                                <div style="flex: 1;">
+                                    <div class="kpi-label" style="font-size: 12px; margin-bottom: 8px;">Infraestructura & Seguridad (Hosting)</div>
+                                    <div style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+                                        Servidor Escalable • Certificado SSL • Dominios (.com/.es) • Backups Diarios • CDN Global
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="nav-container">
+            <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">←</button>
+            <div class="slide-indicator">
+                <span class="dot active"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+            <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">→</button>
+        </div>
+    </div>
+    
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.dot');
+        
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            dots[currentSlide].classList.remove('active');
+            
+            currentSlide = (n + slides.length) % slides.length;
+            
+            slides[currentSlide].classList.add('active');
+            dots[currentSlide].classList.add('active');
+            
+            document.getElementById('prevBtn').disabled = currentSlide === 0;
+            document.getElementById('nextBtn').disabled = currentSlide === slides.length - 1;
+        }
+        
+        function changeSlide(direction) {
+            showSlide(currentSlide + direction);
+        }
+        
+        // Chart.js default options
+        Chart.defaults.color = '#6B6B6B';
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.plugins.legend.display = true;
+        Chart.defaults.plugins.legend.position = 'top';
+        Chart.defaults.plugins.legend.labels.usePointStyle = true;
+        Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+        Chart.defaults.plugins.legend.labels.padding = 20;
+        
+        // Investment Donut Chart
+        new Chart(document.getElementById('investmentChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Stock Inicial', 'I+D / Algoritmo', 'Tecnología Web', 'Marketing', 'Mobiliario'],
+                datasets: [{
+                    data: [40000, 30000, 2000, 1500, 600],
+                    backgroundColor: [
+                        '#F4D1C9',  // peach
+                        '#B5D8CC',  // mint
+                        '#E8B4B8',  // rose
+                        '#D4C5E2',  // lavender
+                        '#F5E6D3'   // cream
+                    ],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: 'rgba(232, 180, 184, 0.4)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleColor: '#1A1A1A',
+                        bodyColor: '#2D2D2D',
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value.toLocaleString('es-ES')}€ (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+        
+        // Sales Forecast Chart
+        const salesData = [23000, 30000, 40000, 48000, 58000, 69000, 76000, 85000, 95000, 103000, 110000, 118000];
+        const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        
+        new Chart(document.getElementById('salesChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Ventas Mensuales',
+                    data: salesData,
+                    backgroundColor: function(context) {
+                        const index = context.dataIndex;
+                        // Lanzamiento
+                        if (index <= 1) return '#9B9B9B';
+                        // Primavera
+                        if (index >= 2 && index <= 5) return '#B5D8CC';
+                        // Verano
+                        if (index >= 6 && index <= 8) return '#F6BE00';
+                        // Black Friday + Navidad
+                        return '#E8B4B8';
+                    },
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: 'rgba(232, 180, 184, 0.4)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleColor: '#1A1A1A',
+                        bodyColor: '#2D2D2D',
+                        callbacks: {
+                            label: function(context) {
+                                return `Ventas: ${context.parsed.y.toLocaleString('es-ES')}€`;
+                            },
+                            afterLabel: function(context) {
+                                const index = context.dataIndex;
+                                if (index <= 1) return 'Fase: Lanzamiento';
+                                if (index >= 2 && index <= 5) return 'Fase: Crecimiento Primavera';
+                                if (index >= 6 && index <= 8) return 'Fase: Pico Verano';
+                                return 'Fase: Cierre Black Friday + Navidad';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false }
+                    },
+                    y: {
+                        grid: { 
+                            color: 'rgba(0,0,0,0.06)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 1000).toFixed(0) + 'K€';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
