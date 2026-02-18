@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SkinMatch · Análisis IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:#FAF8F5;color:#1C1410;font-family:'Cormorant Garamond',Georgia,serif;overflow-x:hidden}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes scanLine{0%,100%{transform:translateY(-150%)}50%{transform:translateY(200%)}}
+  .fade{animation:fadeUp .5s ease both}
+  .bg-blob{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 80% 5%,rgba(218,198,175,.18) 0%,transparent 65%),radial-gradient(ellipse 55% 60% at 12% 95%,rgba(220,205,188,.14) 0%,transparent 65%);z-index:0}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 52px;border-bottom:1px solid rgba(180,155,130,.2);background:rgba(250,248,245,.92);backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
+  header img{height:52px;object-fit:contain}
+  .badge{border:1px solid rgba(170,145,120,.38);border-radius:2px;padding:5px 16px;font-size:10px;letter-spacing:2.5px;color:#9A856A}
+  main{max-width:860px;margin:0 auto;padding:58px 28px 88px;position:relative;z-index:1}
+  /* Upload */
+  .upload-hero{text-align:center;margin-bottom:52px}
+  .overline{font-size:10px;letter-spacing:3.5px;color:#B09A82;margin-bottom:18px}
+  h1{font-size:clamp(34px,5vw,56px);font-weight:400;line-height:1.1;color:#1C1410;margin-bottom:20px}
+  h1 span{color:#B09A82}
+  .subtitle{font-size:17px;color:#7A6A58;max-width:440px;margin:0 auto;line-height:1.85;font-style:italic}
+  .dropzone{max-width:500px;margin:0 auto;border:1.5px dashed rgba(170,148,125,.45);border-radius:4px;padding:68px 40px;text-align:center;cursor:pointer;background:rgba(255,255,255,.55);transition:all .3s}
+  .dropzone:hover,.dropzone.drag{border-color:#8B7A68;background:rgba(210,190,170,.1)}
+  .drop-icon{font-size:36px;margin-bottom:18px;opacity:.5}
+  .drop-title{font-size:18px;color:#4A3C30;margin-bottom:10px}
+  .drop-sub{font-size:12px;letter-spacing:1px;color:#B09A82}
+  .hints{display:flex;justify-content:center;gap:28px;margin-top:26px}
+  .hint{font-size:12px;color:#9A8878}
+  /* Scanning */
+  .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+  .scan-img-wrap{position:relative;border-radius:4px;overflow:hidden;box-shadow:0 6px 36px rgba(0,0,0,.09)}
+  .scan-img-wrap img{width:100%;display:block;filter:brightness(.95) saturate(.88)}
+  .scan-overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,rgba(180,148,118,.12) 50%,transparent 100%);animation:scanLine 2s ease-in-out infinite}
+  .corner{position:absolute;width:19px;height:19px}
+  .corner-tl{top:13px;left:13px;border-top:1.5px solid #8B7A68;border-left:1.5px solid #8B7A68}
+  .corner-tr{top:13px;right:13px;border-top:1.5px solid #8B7A68;border-right:1.5px solid #8B7A68}
+  .corner-bl{bottom:13px;left:13px;border-bottom:1.5px solid #8B7A68;border-left:1.5px solid #8B7A68}
+  .corner-br{bottom:13px;right:13px;border-bottom:1.5px solid #8B7A68;border-right:1.5px solid #8B7A68}
+  .prog-bar-wrap{height:2px;background:rgba(180,155,130,.22);border-radius:1px;overflow:hidden;margin-top:8px}
+  .prog-bar{height:100%;background:linear-gradient(90deg,#8B7A68,#C4A882);transition:width .08s linear;border-radius:1px}
+  .step-row{display:flex;align-items:center;gap:13px;margin-bottom:14px;transition:opacity .35s}
+  .step-dot{width:19px;height:19px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:white;transition:all .3s;border:1.5px solid rgba(170,148,125,.35);background:transparent}
+  .step-dot.done{background:#8B7A68;border-color:#8B7A68}
+  .step-label{font-size:14px;color:#5A4A3A}
+  /* Result */
+  .result-hero{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:start;background:rgba(255,255,255,.72);border:1px solid rgba(180,155,130,.2);border-radius:4px;padding:36px;margin-bottom:32px;box-shadow:0 4px 28px rgba(0,0,0,.05)}
+  .result-photo{position:relative;width:148px;border-radius:4px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.1)}
+  .result-photo img{width:100%;display:block}
+  .photo-tag{position:absolute;bottom:0;left:0;right:0;background:rgba(250,248,245,.93);border-top:1px solid rgba(180,155,130,.3);text-align:center;padding:7px;font-size:9px;letter-spacing:1.5px;color:#8B7A68}
+  .result-score{display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;background:rgba(180,155,130,.1);border-radius:2px;padding:5px 14px;border:1px solid rgba(180,155,130,.28)}
+  .score-dot{width:6px;height:6px;border-radius:50%}
+  .score-txt{font-size:12px;letter-spacing:1px}
+  .result-desc{font-size:16px;color:#6A5A48;line-height:1.82;margin-bottom:20px;font-style:italic}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{background:rgba(250,246,240,.85);border:1px solid rgba(180,155,130,.22);border-radius:2px;padding:4px 12px;font-size:12px;color:#7A6A58;letter-spacing:.5px}
+  /* Tabs */
+  .tabs{display:flex;border-bottom:1px solid rgba(180,155,130,.22);margin-bottom:26px}
+  .tab-btn{padding:11px 24px;border:none;border-bottom:2px solid transparent;background:transparent;cursor:pointer;font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;color:#9A8878;letter-spacing:.5px;transition:all .2s;margin-bottom:-1px}
+  .tab-btn.active{color:#3A2C20;border-bottom-color:#8B7A68}
+  /* Metric cards */
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .metric-card{background:rgba(255,255,255,.72);border:1px solid rgba(180,155,130,.2);border-radius:4px;padding:24px}
+  .metric-label{font-size:10px;letter-spacing:1.5px;color:#9A8878;margin-bottom:14px}
+  .metric-val{font-size:36px;font-weight:400;margin-bottom:12px}
+  .metric-val span{font-size:15px;color:rgba(0,0,0,.22)}
+  .metric-track{height:2px;background:rgba(180,155,130,.18);border-radius:1px;overflow:hidden}
+  .metric-fill{height:100%;border-radius:1px;transition:width 1.2s ease}
+  /* Products */
+  .products{display:flex;flex-direction:column;gap:12px}
+  .product-card{background:rgba(255,255,255,.72);border:1px solid rgba(180,155,130,.2);border-radius:4px;padding:22px 26px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
+  .prod-name{font-size:18px;color:#2A1C10}
+  .prod-badge{border-radius:2px;padding:2px 10px;font-size:10px;letter-spacing:1px;margin-left:10px}
+  .prod-brand{font-size:11px;letter-spacing:1px;color:#9A8878;margin:5px 0}
+  .prod-action{font-size:14px;color:#6A5A48;font-style:italic}
+  .prod-price{font-size:28px;margin-bottom:10px}
+  .prod-btn{background:transparent;border-radius:2px;padding:6px 18px;font-size:12px;cursor:pointer;letter-spacing:1px;font-family:'Cormorant Garamond',Georgia,serif}
+  /* Routine */
+  .routine{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .routine-card{background:rgba(255,255,255,.72);border:1px solid rgba(180,155,130,.2);border-radius:4px;padding:28px}
+  .routine-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .routine-icon{font-size:20px;color:#8B7A68}
+  .routine-title{font-size:22px;color:#2A1C10}
+  .routine-step{display:flex;align-items:start;gap:14px;padding:10px 0;border-bottom:1px solid rgba(180,155,130,.14)}
+  .step-num{font-size:11px;color:#C4A882;min-width:18px;margin-top:2px}
+  .step-text{font-size:14px;color:#5A4A3A;font-style:italic}
+  /* CTA */
+  .cta{margin-top:38px;text-align:center;background:rgba(255,255,255,.65);border:1px solid rgba(180,155,130,.22);border-radius:4px;padding:40px}
+  .cta h3{font-size:26px;font-weight:400;color:#1C1410;margin-bottom:10px}
+  .cta p{font-size:15px;color:#7A6A58;font-style:italic;margin-bottom:28px;line-height:1.8}
+  .btn-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn-ghost{background:transparent;border:1px solid rgba(170,148,125,.5);color:#8B7A68;border-radius:2px;padding:12px 28px;font-size:14px;cursor:pointer;font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:.5px}
+  .btn-dark{background:#3A2C20;border:none;color:#FAF8F5;border-radius:2px;padding:12px 38px;font-size:15px;cursor:pointer;font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:1px}
+  h2.scan-title{font-size:32px;font-weight:400;color:#1C1410}
+  h2.result-name{font-size:42px;font-weight:400;color:#1C1410;margin-bottom:6px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="bg-blob"></div>
+
+<header>
+  <img id="logoImg" alt="SkinMatch"/>
+  <div class="badge">ANÁLISIS IA · DEMO</div>
+</header>
+
+<main>
+  <!-- UPLOAD -->
+  <div id="screen-upload" class="fade">
+    <div class="upload-hero">
+      <p class="overline">TECNOLOGÍA DE DIAGNÓSTICO FACIAL</p>
+      <h1>Tu piel, analizada<br><span>con precisión</span></h1>
+      <p class="subtitle">Sube una foto de tu rostro y nuestra IA identificará tu tipo de piel con los productos perfectos para ti.</p>
+    </div>
+    <div style="max-width:500px;margin:0 auto">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-icon">◎</div>
+        <p class="drop-title">Sube una foto de tu rostro</p>
+        <p class="drop-sub">JPG · PNG · Sin filtros · Buena iluminación</p>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(this.files[0])"/>
+      </div>
+      <div class="hints">
+        <span class="hint">· Análisis inmediato</span>
+        <span class="hint">· 100% privado</span>
+        <span class="hint">· Gratuito en demo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCANNING -->
+  <div id="screen-scanning" class="hidden fade">
+    <div style="text-align:center;margin-bottom:40px">
+      <p class="overline" style="margin-bottom:12px">PROCESANDO IMAGEN</p>
+      <h2 class="scan-title">Analizando tu piel…</h2>
+    </div>
+    <div class="scan-grid">
+      <div class="scan-img-wrap">
+        <img id="scanImg" alt=""/>
+        <div class="scan-overlay"></div>
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+      </div>
+      <div style="padding-top:6px">
+        <div style="margin-bottom:28px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <span style="font-size:11px;color:#9A8878;letter-spacing:1px">PROGRESO</span>
+            <span id="progPct" style="font-size:13px;color:#4A3C30">0%</span>
+          </div>
+          <div class="prog-bar-wrap"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+        </div>
+        <div id="stepsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result" class="hidden fade">
+    <div class="result-hero">
+      <div class="result-photo">
+        <img id="resultImg" alt=""/>
+        <div class="photo-tag" id="resultTag"></div>
+      </div>
+      <div>
+        <p class="overline" style="margin-bottom:10px">RESULTADO DEL ANÁLISIS · SKINMATCH</p>
+        <h2 class="result-name" id="resultLabel"></h2>
+        <div class="result-score">
+          <div class="score-dot" id="scoreDot"></div>
+          <span class="score-txt" id="scoreText"></span>
+        </div>
+        <p class="result-desc" id="resultDesc"></p>
+        <div class="tags" id="resultTags"></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setTab('diagnosis',this)">Diagnóstico</button>
+      <button class="tab-btn" onclick="setTab('products',this)">Productos</button>
+      <button class="tab-btn" onclick="setTab('routine',this)">Rutina diaria</button>
+    </div>
+
+    <div id="tab-diagnosis">
+      <div class="metrics" id="metricsGrid"></div>
+    </div>
+    <div id="tab-products" class="hidden">
+      <div class="products" id="productsGrid"></div>
+    </div>
+    <div id="tab-routine" class="hidden">
+      <div class="routine" id="routineGrid"></div>
+    </div>
+
+    <div class="cta">
+      <p class="overline" style="margin-bottom:12px">SKINMATCH PREMIUM</p>
+      <h3>¿Quieres un análisis completo y personalizado?</h3>
+      <p>Accede a diagnósticos ilimitados, seguimiento mensual de tu piel<br>y descuentos exclusivos con nuestras marcas afiliadas.</p>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="reset()">← Nuevo análisis</button>
+        <button class="btn-dark">Empezar con SkinMatch</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── DATA ──
+const SKIN_TYPES = {
+  oily:        { label:"Piel Grasa",    tag:"TIPO GRASO",    accent:"#8B6A4E", score:82, description:"Producción elevada de sebo. Poros visibles y brillo constante a lo largo del día.",        indicators:["Brillo excesivo","Poros dilatados","Tendencia a granitos","Maquillaje poco duradero"] },
+  dry:         { label:"Piel Seca",     tag:"TIPO SECO",     accent:"#B07A5A", score:76, description:"Falta de hidratación y lípidos. Tendencia a la descamación y sensación de tirantez.",       indicators:["Tirantez facial","Descamación leve","Poros finos","Textura rugosa"] },
+  combination: { label:"Piel Mixta",    tag:"TIPO MIXTO",    accent:"#7A6E8A", score:90, description:"Zona T grasa con mejillas normales o secas. El tipo más común en mujeres jóvenes.",         indicators:["Zona T brillante","Mejillas normales","Poros en nariz","Equilibrio variable"] },
+  sensitive:   { label:"Piel Sensible", tag:"TIPO SENSIBLE", accent:"#C98A8A", score:88, description:"Reactividad elevada ante estímulos externos. Requiere productos suaves y sin irritantes.",   indicators:["Rojeces frecuentes","Picor o ardor","Reacción a productos","Piel delicada"] },
+  normal:      { label:"Piel Normal",   tag:"TIPO NORMAL",   accent:"#7A9B8A", score:94, description:"Equilibrio perfecto entre hidratación y sebo. Piel saludable sin problemáticas marcadas.",  indicators:["Aspecto uniforme","Poros apenas visibles","Sin brillos ni sequedad","Textura suave"] },
+};
+
+const RECOMMENDATIONS = {
+  oily:        [ {name:"Gel limpiador purificante",    brand:"La Roche-Posay", range:"Accesible", price:"€12",  action:"Limpia el exceso de sebo sin resecar"}, {name:"Sérum niacinamida 10%",      brand:"The Ordinary", range:"Accesible", price:"€8",   action:"Regula la producción de sebo y minimiza poros"}, {name:"Hidratante oil-free SPF30",  brand:"Neutrogena",    range:"Media",     price:"€22",  action:"Hidrata sin añadir grasa, protege del sol"} ],
+  dry:         [ {name:"Crema limpiadora rica",         brand:"CeraVe",         range:"Accesible", price:"€14",  action:"Limpia respetando la barrera cutánea"},  {name:"Ácido hialurónico + B5",     brand:"The Ordinary", range:"Accesible", price:"€10",  action:"Hidratación profunda en capas"},            {name:"Crema barrera nutritiva",    brand:"Avène",         range:"Media",     price:"€28",  action:"Restaura lípidos y sella la hidratación"} ],
+  combination: [ {name:"Espuma limpiadora equilibrante",brand:"Bioderma",       range:"Media",     price:"€18",  action:"Limpieza adaptada a zonas mixtas"},       {name:"Tónico con ácido glicólico", brand:"COSRX",        range:"Media",     price:"€20",  action:"Uniformiza textura en zona T y mejillas"},  {name:"Gel-crema hidratante ligero",brand:"Kiehl's",       range:"Alta gama", price:"€45",  action:"Hidratación diferenciada para cada zona"} ],
+  sensitive:   [ {name:"Agua micelar calmante",         brand:"Avène",          range:"Accesible", price:"€11",  action:"Limpieza sin frotar ni irritar"},          {name:"Sérum calmante con centella",brand:"Purito",       range:"Accesible", price:"€15",  action:"Reduce rojeces y refuerza barrera"},        {name:"Crema de confort sin fragancia",brand:"La Roche-Posay",range:"Media",  price:"€24",  action:"Calma y protege pieles reactivas"} ],
+  normal:      [ {name:"Gel limpiador suave",           brand:"CeraVe",         range:"Accesible", price:"€10",  action:"Mantiene el equilibrio natural de la piel"},{name:"Vitamina C 15%",            brand:"SkinCeuticals",range:"Alta gama",price:"€175", action:"Luminosidad y protección antioxidante"},   {name:"Hidratante con SPF50",       brand:"Heliocare",     range:"Alta gama",price:"€38",  action:"Prevención y cuidado anti-edad diario"} ],
+};
+
+const RANGE_STYLE = {
+  "Accesible": {bg:"#F5F0EA",color:"#7A6040",border:"#DDD0BA"},
+  "Media":     {bg:"#EFECF4",color:"#5C4E6E",border:"#CEC4DE"},
+  "Alta gama": {bg:"#FBF0EC",color:"#8B4A4A",border:"#E8C4B8"},
+};
+
+const STEPS = ["Detección del contorno facial","Análisis de textura y poros","Evaluación del nivel de sebo","Diagnóstico del tipo de piel","Generando recomendaciones"];
+const THRESHOLDS = [18,38,58,78,93];
+
+let currentSkin = null;
+let imageDataURL = null;
+
+// ── LOGO ──
+document.getElementById('logoImg').src = "data:image/png;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAB9KADAAQAAAABAAAB9AAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgB9AH0AwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAQEBAQEBAgEBAgMCAgIDBAMDAwMEBgQEBAQEBgcGBgYGBgYHBwcHBwcHBwgICAgICAkJCQkJCwsLCwsLCwsLC//bAEMBAgICAwMDBQMDBQsIBggLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLC//dAAQAIP/aAAwDAQACEQMRAD8A/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Q/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/R/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/S/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/T/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/U/v4ooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACijIooAKKKQEHpQAtFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH/1f7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKazBetfl78Wf26/HfxK+LOp/ss/8E89EsvHPjbRJjbeJfEmptInhPwpJtDeXezw4kvL0g4WwtG8xT/r5LdcMQD77+Knxi+FXwN8IT/ED4y+I9N8K6HbELJf6rdR2luGb7q75WUFmPCqDuY8AE18gaR+2V8XPjYYZf2T/hJq+s6PcBzH4k8YyP4S0ltv9yG4gm1eTPVHGmCFxjbLg5Fr4IfsAeBvBXjG3+OP7Qmt3vxg+KUYDJ4l8RqjR6e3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sj44zjivfaACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//1v7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAK/CT/gu1Zw/CD4bfB7/gojY2jyXf7PHxF0XW9RuIP+PgeHNVkGm6tCnqJY542YekfPFfu3Xw5/wUx+DMn7Qv/BPb41/Be1QPdeIfBWt2toGGQLs2sjW5x/syhD+FAH27bzJcQJPGQyuoYEdCDU1fCf8AwTA+L+s/H3/gnR8D/jH4klM+qeIPBGh3V9ITkvdm0jE7Z95Axr7soACM8V518TfhD8KvjT4bPg74v+G9L8U6SZEm+x6taRXkAljOUcJKrKHU8qwG5TyCDXotFAHxD4d/YJ+FvgmS4/4QDxZ4+0eC5cyG2Hi/V763jyclYY7+5uVgT0SEIoHAAFN0/wD4J3/suy6pear8R9N1X4iNfY8y38b61qHiewUqcgxWOpXFxZQsD0aKBCPWvuCigDJ0XQND8NaTbaB4ds4LCws41ht7a2jWKKKNRhVRFAVVA4AAwK1QABgUtFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH/9f+/iiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACsDxU1qnhfUmvcCEWs3mbum3Yc59sVv1+cH/BXH48Xn7PH/AATq+K3jbw67HxHqOiTaB4dgiBee41vW/wDQLCOJB8zubidCFXJwCegNAHmn/BCK1urP/gkB+z9DeA7m8J20i5/uSM7J/wCOkV+tVfNf7G3wHtf2Xf2Tfhr+zjZzC5XwN4Z0rQzOP+Wz2FtHC8n/AANlLfjX0pQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQB/9D+/iiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAEOccV+M/wARoH/bu/4Kb+HvhbaN9o+Gn7MEkHibXmDZhv8Axzfwn+yrUELydLtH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1f7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/1v7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/1/7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/0P7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/0f7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/0v7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/0/7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/1P7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/1f7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/1v7+KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/2Q==";
+
+// ── DRAG & DROP ──
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => { imageDataURL = e.target.result; startScan(); };
+  reader.readAsDataURL(file);
+}
+
+function showScreen(id) {
+  ['upload','scanning','result'].forEach(s => {
+    const el = document.getElementById('screen-'+s);
+    el.classList.add('hidden');
+    el.classList.remove('fade');
+  });
+  const target = document.getElementById('screen-'+id);
+  target.classList.remove('hidden');
+  void target.offsetWidth;
+  target.classList.add('fade');
+}
+
+function startScan() {
+  const types = Object.keys(SKIN_TYPES);
+  currentSkin = types[Math.floor(Math.random() * types.length)];
+  document.getElementById('scanImg').src = imageDataURL;
+
+  // Build steps
+  const list = document.getElementById('stepsList');
+  list.innerHTML = '';
+  STEPS.forEach((label, i) => {
+    const row = document.createElement('div');
+    row.className = 'step-row';
+    row.style.opacity = '0.25';
+    row.id = 'step-'+i;
+    row.innerHTML = `<div class="step-dot" id="dot-${i}"></div><span class="step-label" style="font-style:italic">${label}</span>`;
+    list.appendChild(row);
+  });
+
+  showScreen('scanning');
+
+  let p = 0;
+  const iv = setInterval(() => {
+    p += Math.random() * 7 + 3;
+    if (p >= 100) { p = 100; clearInterval(iv); setTimeout(showResult, 450); }
+    const pct = Math.min(p, 100);
+    document.getElementById('progBar').style.width = pct + '%';
+    document.getElementById('progPct').textContent = Math.round(pct) + '%';
+    THRESHOLDS.forEach((t, i) => {
+      if (pct >= t) {
+        document.getElementById('step-'+i).style.opacity = '1';
+        const dot = document.getElementById('dot-'+i);
+        dot.classList.add('done');
+        dot.textContent = '✓';
+        dot.nextElementSibling.style.fontStyle = 'normal';
+      }
+    });
+  }, 95);
+}
+
+function showResult() {
+  const skin = SKIN_TYPES[currentSkin];
+  document.getElementById('resultImg').src = imageDataURL;
+  document.getElementById('resultTag').textContent = skin.tag;
+  document.getElementById('resultLabel').textContent = skin.label;
+  document.getElementById('scoreDot').style.background = skin.accent;
+  document.getElementById('scoreText').textContent = skin.score + '% de coincidencia';
+  document.getElementById('scoreText').style.color = skin.accent;
+  document.getElementById('resultDesc').textContent = skin.description;
+
+  // Tags
+  const tagsEl = document.getElementById('resultTags');
+  tagsEl.innerHTML = skin.indicators.map(i => `<span class="tag">· ${i}</span>`).join('');
+
+  // Metrics
+  const metricData = [
+    {label:"Nivel de hidratación", value: currentSkin==="dry"?32:currentSkin==="oily"?68:57, color:"#7A9B8A"},
+    {label:"Producción de sebo",   value: currentSkin==="oily"?85:currentSkin==="dry"?18:50, color:"#8B7A68"},
+    {label:"Sensibilidad cutánea", value: currentSkin==="sensitive"?88:30,                   color:"#C98A8A"},
+    {label:"Uniformidad del tono", value: currentSkin==="normal"?90:64,                      color:"#7A6E8A"},
+  ];
+  document.getElementById('metricsGrid').innerHTML = metricData.map(m => `
+    <div class="metric-card">
+      <div class="metric-label">${m.label.toUpperCase()}</div>
+      <div class="metric-val" style="color:${m.color}">${m.value}<span>/100</span></div>
+      <div class="metric-track"><div class="metric-fill" style="width:${m.value}%;background:${m.color}"></div></div>
+    </div>`).join('');
+
+  // Products
+  const recs = RECOMMENDATIONS[currentSkin];
+  document.getElementById('productsGrid').innerHTML = recs.map(r => {
+    const rs = RANGE_STYLE[r.range];
+    return `<div class="product-card">
+      <div>
+        <div style="margin-bottom:5px">
+          <span class="prod-name">${r.name}</span>
+          <span class="prod-badge" style="background:${rs.bg};color:${rs.color};border:1px solid ${rs.border}">${r.range.toUpperCase()}</span>
+        </div>
+        <p class="prod-brand">${r.brand}</p>
+        <p class="prod-action">${r.action}</p>
+      </div>
+      <div style="text-align:right">
+        <div class="prod-price" style="color:${skin.accent}">${r.price}</div>
+        <button class="prod-btn" style="border:1px solid ${skin.accent};color:${skin.accent}">Ver producto</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Routine
+  const routines = [
+    {time:"Mañana", icon:"◎", steps:["Limpieza suave","Tónico o agua micelar","Sérum activo","Hidratante ligero","Protección solar SPF 50"]},
+    {time:"Noche",  icon:"◑", steps:["Doble limpieza","Exfoliación (2x/semana)","Sérum reparador","Contorno de ojos","Crema nutritiva nocturna"]},
+  ];
+  document.getElementById('routineGrid').innerHTML = routines.map(r => `
+    <div class="routine-card">
+      <div class="routine-head"><span class="routine-icon">${r.icon}</span><span class="routine-title">${r.time}</span></div>
+      ${r.steps.map((s,i) => `<div class="routine-step"><span class="step-num">0${i+1}</span><span class="step-text">${s}</span></div>`).join('')}
+    </div>`).join('');
+
+  setTab('diagnosis', document.querySelector('.tab-btn'));
+  showScreen('result');
+}
+
+function setTab(name, btn) {
+  ['diagnosis','products','routine'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function reset() {
+  currentSkin = null; imageDataURL = null;
+  document.getElementById('progBar').style.width = '0%';
+  document.getElementById('progPct').textContent = '0%';
+  showScreen('upload');
+}
+</script>
+</body>
+</html>
